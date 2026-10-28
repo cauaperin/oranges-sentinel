@@ -68,7 +68,7 @@ public class InternalContaController {
 	}
 
 	@PutMapping("/riscos")
-	public void registrarRiscos(@Valid @RequestBody List<@Valid ContaRisco> riscos) {
+	public void registrarRiscos(@RequestBody List<@Valid ContaRisco> riscos) {
 		contaService.registrarRiscos(riscos);
 	}
 

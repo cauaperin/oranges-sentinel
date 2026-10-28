@@ -73,6 +73,13 @@ class ApiInternaIntegracaoTest extends IntegracaoTestBase {
 	}
 
 	@Test
+	void riscoComElementoInvalidoNaListaERecusado() throws Exception {
+		mvc.perform(jsonInterno(put("/internal/contas/riscos"), """
+				[{"score": 93, "classificacao": "LARANJA", "analisadoEm": "%s", "sobAnalise": true}]"""
+			.formatted(Instant.now()))).andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void decisaoDeFraudeEstornaOuLiberaOsPixRetidos() throws Exception {
 		Cliente laranja = registrarCliente("Laranja");
 		Cliente vitima = registrarCliente("Vitima");

@@ -35,13 +35,13 @@ public class InternalSimulacaoController {
 
 	@PostMapping("/contas")
 	@ResponseStatus(HttpStatus.CREATED)
-	public IdsResponse criarContas(@Valid @RequestBody List<@Valid ContaSimulada> contas) {
+	public IdsResponse criarContas(@RequestBody List<@Valid ContaSimulada> contas) {
 		return new IdsResponse(service.criarContas(contas));
 	}
 
 	@PostMapping("/transacoes")
 	@ResponseStatus(HttpStatus.CREATED)
-	public void criarTransacoes(@Valid @RequestBody List<@Valid TransacaoSimulada> transacoes) {
+	public void criarTransacoes(@RequestBody List<@Valid TransacaoSimulada> transacoes) {
 		service.criarTransacoes(transacoes);
 	}
 
