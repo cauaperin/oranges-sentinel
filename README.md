@@ -6,15 +6,24 @@ Banco digital simulado com um **motor antifraude baseado em Teoria dos Grafos** 
 Este repositório é o serviço **banco**: contas, chaves Pix, depósito, saque, Pix e extrato. A autenticação e o motor
 antifraude são serviços próprios.
 
-| Serviço | Responsabilidade | Repositório |
-|---|---|---|
-| auth | Usuários, login, emissão do JWT (RS256 + JWKS) | `oranges-sentinel-auth` |
-| **banco** (este) | Contas, chaves Pix, transações, extrato | `oranges-sentinel` |
-| motor | Grafo, score de risco, alertas, parâmetros, simulador | `oranges-sentinel-motor` |
-| frontend | Interface Vue.js | `oranges-sentinel-frontend` |
+## O sistema
 
-> Projeto acadêmico (A3, Sistemas Distribuídos). O algoritmo do motor está documentado no README do repositório
-> `oranges-sentinel-motor`.
+O OrangeSentinel é formado por quatro repositórios que funcionam em conjunto. Nenhum deles entrega o sistema
+sozinho.
+
+| Serviço | Responsabilidade | Repositório | Porta local |
+|---|---|---|---|
+| auth | Usuários, login, registro, emissão do JWT (RS256) e chaves públicas (JWKS) | [oranges-sentinel-auth](https://github.com/lhgomesdev/oranges-sentinel-auth) | 8081 |
+| **banco** (este) | Contas, chaves Pix, depósito, saque, Pix e extrato | [oranges-sentinel](https://github.com/cauaperin/oranges-sentinel) | 8080 |
+| motor | Grafo, score de risco, alertas, parâmetros e simulador | [oranges-sentinel-motor](https://github.com/lhgomesdev/oranges-sentinel-motor) | 8082 |
+| frontend | Interface web em Vue.js | [oranges-sentinel-frontend](https://github.com/lhgomesdev/oranges-sentinel-frontend) | 5173 |
+
+- **Aplicação no ar:** https://oranges-sentinel-frontend.onrender.com
+- No plano gratuito do Render os serviços hibernam após 15 min sem uso e levam até cerca de 3 min para acordar.
+  Abra o site e aguarde antes de demonstrar: se o motor não responder em 3 s, o banco aprova o Pix sem análise.
+
+> Projeto acadêmico (A3, Sistemas Distribuídos). O algoritmo do motor está documentado no
+> [README do motor](https://github.com/lhgomesdev/oranges-sentinel-motor#como-o-motor-funciona).
 
 ## Arquitetura
 
@@ -68,7 +77,7 @@ com.api.orangesentinel
 | GET/POST | `/api/contas` · GET/DELETE `/api/contas/{id}` | cliente |
 | GET/POST/DELETE | `/api/contas/{id}/chaves-pix` | cliente |
 | POST | `/api/contas/{id}/deposito`, `/api/contas/{id}/saque` | cliente |
-| GET | `/api/contas/{id}/extrato?de&ate&page&size` | cliente |
+| GET | `/api/contas/{id}/extrato?de&ate&tipo&status&direcao&busca&page&size` | cliente |
 | POST | `/api/pix` (header opcional `Idempotency-Key`) | cliente |
 | POST | `/internal/contas/inicial` | interno (auth, no cadastro) |
 | POST | `/internal/contas/consulta` · GET `/internal/contas/ranking` | interno (motor) |
@@ -76,25 +85,42 @@ com.api.orangesentinel
 | GET | `/internal/transacoes/arestas`, `/internal/transacoes/saques` | interno (motor) |
 | POST/DELETE | `/internal/simulacao/contas`, `/internal/simulacao/transacoes`, `/internal/simulacao` | interno (motor) |
 
-Cadastro e login ficam no auth; ranking de risco, alertas e simulador ficam no motor.
+Cadastro e login ficam no [auth](https://github.com/lhgomesdev/oranges-sentinel-auth#endpoints); ranking de risco, alertas e simulador ficam no
+[motor](https://github.com/lhgomesdev/oranges-sentinel-motor#endpoints).
 
 ## Executando localmente
 
-Pré-requisitos: JDK 27 e Docker. O `compose.yaml` deste repositório sobe **um único PostgreSQL** em `localhost:5432`,
-compartilhado pelos três serviços, cada um no seu schema, como no Supabase em produção. O Flyway de cada serviço cria
-o próprio schema na primeira inicialização. Suba os três serviços (cada um no seu repositório) com a mesma
-`INTERNAL_KEY` (em dev o padrão é `dev-internal-key`):
-
-| Serviço | Porta | Schema |
-|---|---|---|
-| banco | 8080 | `banco` |
-| auth | 8081 | `auth` |
-| motor | 8082 | `motor` |
+Pré-requisitos: JDK 27, Docker e Node.js (para o frontend). Clone os quatro repositórios lado a lado:
 
 ```bash
-docker compose up -d     # PostgreSQL compartilhado em localhost:5432 (rode só neste repositório)
-./mvnw spring-boot:run   # perfil dev, Swagger em :8080/swagger-ui.html
+git clone https://github.com/lhgomesdev/oranges-sentinel-auth.git
+git clone https://github.com/cauaperin/oranges-sentinel.git
+git clone https://github.com/lhgomesdev/oranges-sentinel-motor.git
+git clone https://github.com/lhgomesdev/oranges-sentinel-frontend.git
 ```
+
+O `compose.yaml` deste repositório sobe **um único PostgreSQL** em `localhost:5432`, compartilhado pelos três
+serviços Java, cada um no seu schema (`banco`, `auth` e `motor`), como no Supabase em produção. O Flyway de cada
+serviço cria o próprio schema na primeira inicialização. Os três usam a mesma `INTERNAL_KEY` (o perfil `dev` já
+traz um valor padrão).
+
+Use um terminal para cada serviço, todos a partir da pasta onde estão os clones:
+
+```bash
+# 1. banco de dados e serviço banco (:8080)
+cd oranges-sentinel && docker compose up -d && ./mvnw spring-boot:run
+
+# 2. auth (:8081)
+cd oranges-sentinel-auth && ./mvnw spring-boot:run
+
+# 3. motor (:8082)
+cd oranges-sentinel-motor && ./mvnw spring-boot:run
+
+# 4. frontend (:5173)
+cd oranges-sentinel-frontend && cp .env.example .env && npm install && npm run dev
+```
+
+O Swagger deste serviço fica em `:8080/swagger-ui.html`.
 
 O perfil `dev` libera CORS para `http://localhost:5173` (frontend Vite), espera o auth em `:8081` (JWKS) e o motor em
 `:8082`.
