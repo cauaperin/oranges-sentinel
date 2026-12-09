@@ -1,5 +1,11 @@
 # OrangeSentinel: serviço banco
 
+![Java 27](https://img.shields.io/badge/Java_27-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) [![CI](https://github.com/cauaperin/oranges-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/cauaperin/oranges-sentinel/actions/workflows/ci.yml)
+
+**[▶ Ver a aplicação no ar](https://oranges-sentinel-frontend.onrender.com)** (o primeiro acesso pode levar ~3 min: os serviços hibernam no plano gratuito)
+
+![Área do cliente do OrangeSentinel](docs/img/home-cliente.png)
+
 Banco digital simulado com um **motor antifraude baseado em Teoria dos Grafos** para detectar **contas laranja**
 (mule accounts), a infraestrutura usada para lavagem de dinheiro e golpes de Pix.
 
@@ -25,7 +31,33 @@ sozinho.
 > Projeto acadêmico (A3, Sistemas Distribuídos). O algoritmo do motor está documentado no
 > [README do motor](https://github.com/lhgomesdev/oranges-sentinel-motor#como-o-motor-funciona).
 
+## O resultado
+
+| Métrica (no simulador) | Valor |
+|---|---|
+| Recall (laranjas encontradas) | **0,96** |
+| Precisão (alertas que eram mesmo laranjas) | **1,00** |
+| Fluxo ponta a ponta verificado | cadastro → Pix → análise → Pix retido → decisão do analista → estorno |
+
+> Os pesos do score são definidos à mão (não treinados) e o simulador gera padrões bem separados do comportamento
+> normal, por isso as métricas saem altas. Com dados reais seriam menores; o valor está em o score ser **explicável**:
+> cada alerta diz por que a conta é suspeita.
+
+## Em imagens
+
+| Área do cliente | Comprovante do Pix |
+|---|---|
+| ![Início do cliente com saldo e extrato recente](docs/img/home-cliente.png) | ![Comprovante de Pix enviado](docs/img/comprovante-pix.png) |
+| **Alertas do analista, com os motivos do score** | **Simulador de redes de contas laranja** |
+| ![Fila de alertas antifraude com score e motivos](docs/img/alertas.png) | ![Simulador que gera clientes e redes de laranjas](docs/img/simulador.png) |
+
+A interface tem barra de acessibilidade (tamanho do texto, alto contraste, modo escuro e atalhos de teclado):
+
+![Extrato em alto contraste](docs/img/alto-contraste.png)
+
 ## Arquitetura
+
+![Arquitetura: frontend Vue, três microsserviços Spring Boot no Render e um schema por serviço no Supabase](docs/img/arquitetura.png)
 
 ```
 frontend ─┬─▶ auth   (login, registro) ──── POST /internal/contas/inicial ───▶ banco
